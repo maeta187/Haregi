@@ -106,6 +106,14 @@ function NavLinks({ user, onLogout, closeOnSelect = false }: NavLinksProps) {
           予報とコーデ
         </Link>
       </NavItem>
+      <NavItem closeOnSelect={closeOnSelect}>
+        <Link
+          to="/history"
+          className="hover:text-foreground text-muted-foreground px-3 py-2 text-sm"
+        >
+          コーデ履歴
+        </Link>
+      </NavItem>
       <span className="text-muted-foreground px-2 text-sm">{user.name}</span>
       <NavItem closeOnSelect={closeOnSelect}>
         <Button variant="outline" size="sm" onClick={onLogout}>

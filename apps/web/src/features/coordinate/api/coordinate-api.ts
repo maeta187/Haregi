@@ -10,11 +10,21 @@ export type CoordinateValues = InferRequestType<
   CoordinateEndpoint['$put']
 >['json']
 
-export async function fetchCoordinates(query: {
-  from: string
-  to: string
-}): Promise<Coordinate[]> {
-  const response = await apiClient.api.coordinates.$get({ query })
+export class CoordinateUnauthorizedError extends Error {
+  constructor() {
+    super('ログインが必要です')
+  }
+}
+
+export async function fetchCoordinates(
+  query?: { from: string; to: string },
+  signal?: AbortSignal,
+): Promise<Coordinate[]> {
+  const response = await apiClient.api.coordinates.$get(
+    { query: query ?? {} },
+    { init: { signal: signal ?? null } },
+  )
+  if (response.status === 401) throw new CoordinateUnauthorizedError()
   if (response.status !== 200) {
     throw new Error('コーデを読み込めませんでした')
   }

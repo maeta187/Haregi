@@ -96,7 +96,19 @@ export type ServerSessionContext = {
  * 引数なし(ブラウザー)では同一オリジンの `/api/auth` へ Cookie 付きで送られる。
  * SSR では呼び出し側が `ServerSessionContext` を渡す。
  */
-export async function fetchSession(context?: ServerSessionContext) {
+export function fetchSession(context?: ServerSessionContext) {
+  return readSession(context)
+}
+
+/** 履歴の取得前後で使う。オフライン時のセッション復元や Cookie の更新は行わない。 */
+export function verifyBrowserSession(signal: AbortSignal) {
+  return readSession(undefined, signal)
+}
+
+async function readSession(
+  context?: ServerSessionContext,
+  verificationSignal?: AbortSignal,
+) {
   // SSR はリクエストの Cookie だけで検証し、プロセス共通のストアを参照しない。
   const store =
     context || typeof window === 'undefined'
@@ -138,19 +150,35 @@ export async function fetchSession(context?: ServerSessionContext) {
               headers: context.cookie ? { cookie: context.cookie } : {},
             },
           }
-        : undefined,
+        : verificationSignal
+          ? {
+              query: { disableCookieCache: true, disableRefresh: true },
+              fetchOptions: { cache: 'no-store', signal: verificationSignal },
+            }
+          : undefined,
     )
   } catch (error) {
+    if (verificationSignal) throw error
     if (superseded()) return recoverSession()
     const cached = recoverSession()
     if (cached) return cached
     throw error
   }
 
-  if (superseded(result.error ? null : result.data)) return recoverSession()
+  verificationSignal?.throwIfAborted()
+  if (superseded(result.error ? null : result.data)) {
+    if (verificationSignal)
+      throw new AuthRequestError('セッション確認中にログイン状態が変わりました')
+    return recoverSession()
+  }
 
-  if (result.error && result.error.status >= 500) {
-    const cached = recoverSession()
+  if (
+    result.error &&
+    (verificationSignal
+      ? result.error.status !== 401
+      : result.error.status >= 500)
+  ) {
+    const cached = verificationSignal ? null : recoverSession()
     if (cached) return cached
     throw new AuthRequestError('セッションを確認できませんでした')
   }
