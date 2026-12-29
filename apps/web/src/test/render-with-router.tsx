@@ -9,7 +9,7 @@ import {
 import type { ReactNode } from 'react'
 
 /** 実ルートと同じパスを持つスタブ(`Link` の解決に必要なだけの最小構成)。 */
-const STUB_PATHS = ['/login', '/signup', '/forecast'] as const
+const STUB_PATHS = ['/login', '/signup', '/forecast', '/history'] as const
 
 /**
  * `Link` を含むコンポーネントをルーター文脈つきで描画する。

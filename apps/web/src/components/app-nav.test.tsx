@@ -43,6 +43,9 @@ describe('AppNav', () => {
     expect(desktopNav().getByRole('link', { name: 'ログイン' })).toBeVisible()
     expect(desktopNav().getByRole('link', { name: '新規登録' })).toBeVisible()
     expect(
+      desktopNav().queryByRole('link', { name: 'コーデ履歴' }),
+    ).not.toBeInTheDocument()
+    expect(
       desktopNav().queryByRole('button', { name: 'ログアウト' }),
     ).not.toBeInTheDocument()
   })
@@ -51,6 +54,9 @@ describe('AppNav', () => {
     await renderWithRouter(<AppNav user={user} onLogout={vi.fn()} />)
 
     expect(desktopNav().getByText('ハレギ太郎')).toBeVisible()
+    expect(
+      desktopNav().getByRole('link', { name: 'コーデ履歴' }),
+    ).toHaveAttribute('href', '/history')
     expect(
       desktopNav().getByRole('button', { name: 'ログアウト' }),
     ).toBeVisible()
@@ -109,6 +115,17 @@ describe('AppNav', () => {
       .click(mobileNav().getByRole('button', { name: 'ログアウト' }))
 
     expect(onLogout).toHaveBeenCalledTimes(1)
+    await expectDrawerClosed()
+  })
+
+  it('モバイルの履歴リンクは履歴に移動し、ドロワーを閉じる', async () => {
+    await renderWithRouter(<AppNav user={user} onLogout={vi.fn()} />)
+    await openDrawer()
+
+    const link = mobileNav().getByRole('link', { name: 'コーデ履歴' })
+    expect(link).toHaveAttribute('href', '/history')
+    await userEvent.click(link)
+
     await expectDrawerClosed()
   })
 })
